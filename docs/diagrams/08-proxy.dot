@@ -1,0 +1,18 @@
+digraph G { rankdir=TB; bgcolor="white"; pad=0.3; nodesep=0.4; ranksep=0.45;
+node [shape=box style="rounded,filled" fillcolor="#EEF3F8" color="#1F3A5F" fontname="Inter" fontsize=10 penwidth=1.2];
+edge [color="#1F3A5F" fontname="Inter" fontsize=9];
+browser [label="Browser (LAN)\nhttps://finance.local" shape=ellipse fillcolor="#FFFFFF"];
+avahi [label="Avahi / avahi-publish\nfinance.local → Pi LAN IP" fillcolor="#FFF4E5" color="#E07A1F"];
+subgraph cluster_pi { label="Raspberry Pi"; fontname="Inter Bold"; style=rounded; color="#1F3A5F";
+ homeweb [label="home-web (Nginx)\n:443 TLS, own CA\nserver_name finance.local"];
+ subgraph cluster_proxy { label="Docker network: proxy"; style="rounded,dashed"; color="#2A9D8F"; fontname="Inter";
+  finweb [label="finance-web\n(Nginx, no ports)" fillcolor="#E6F4F1" color="#2A9D8F"]; }
+ subgraph cluster_fin { label="Project default network"; style="rounded,dashed"; color="#5A6672"; fontname="Inter";
+  finapi [label="finance-api\n(no ports)"]; findb [label="database\n(no ports)"]; }
+}
+browser -> avahi [label="1. mDNS query" style=dashed];
+browser -> homeweb [label="2. HTTPS :443"];
+homeweb -> finweb [label="3. http://finance-web"];
+finweb -> finapi [label="4. /api/"];
+finapi -> findb;
+}

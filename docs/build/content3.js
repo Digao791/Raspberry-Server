@@ -85,7 +85,7 @@ module.exports = () => [
     ['`subjectKeyIdentifier`, `authorityKeyIdentifier`', 'Fingerprints that let clients link the certificate to the CA that signed it.'],
     ['`subjectAltName`', 'The names browsers check: `homelab.local` and `homelab`. Modern browsers ignore the CN and use only this list.'],
     ['`-CAcreateserial`', 'Creates `homelab-ca.srl`, which stores the serial number of each issued certificate.'],
-    ['`-days 365`', 'Valid from 04 Dec 2026 to **04 Dec 2027**; must be renewed before that date.'],
+    ['`-days 365`', 'First issued 04 Dec 2026. Reissued on 11 Dec 2026 to add `finance.local` (Section 13), now valid until **11 Dec 2027**; must be renewed before that date.'],
   ], [38, 62]),
   H3('Files and permissions'),
   table(['File', 'Mode', 'Secret?', 'Content'], [

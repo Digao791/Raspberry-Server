@@ -51,6 +51,7 @@ English, 42 pages.
 | **Runtime** | Docker CE + Compose, data-root on the USB drive, cgroup v2 memory limits |
 | **Access** | LAN only: SSH (22), HTTP→HTTPS redirect (80), HTTPS (443) · `https://homelab.local` and project names such as `https://finance.local` |
 | **Remote** | Tailscale, deployments only (`tag:ci` → TCP 22) |
+| **TLS** | Own root CA (valid until 01 Dec 2036) · server certificate for `homelab.local`, `homelab`, `finance.local`, valid until **11 Dec 2027** |
 
 ### 🔐 Security controls
 

@@ -27,7 +27,7 @@ module.exports = () => [
     ['Applications', 'Home-System (Nginx + Spring Boot API + PostgreSQL 18 + HAProxy Docker proxy); one personal project (web + API)'],
     ['Open ports (LAN)', 'TCP 22 (SSH), 80 (HTTP → HTTPS redirect), 443 (HTTPS)'],
     ['Security stack', 'SSH keys only, UFW, DOCKER-USER rules, Fail2Ban, AppArmor, sysctl hardening, unattended-upgrades, Lynis, own CA for TLS'],
-    ['TLS', 'Own root CA "HomeLab Root CA" (RSA 4096, valid until 01 Dec 2036); server certificate `homelab.local`, `homelab`, `finance.local` (RSA 2048, valid until 04 Dec 2027)'],
+    ['TLS', 'Own root CA "HomeLab Root CA" (RSA 4096, valid until 01 Dec 2036); server certificate `homelab.local`, `homelab`, `finance.local` (RSA 2048, reissued 11 Dec 2026, valid until 11 Dec 2027)'],
     ['Deployment', 'GitHub Actions → GHCR (linux/arm64 images) → Tailscale → SSH forced command `/opt/apps/deploy.sh`'],
   ], [28, 72]),
 

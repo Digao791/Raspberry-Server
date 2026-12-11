@@ -110,7 +110,7 @@ module.exports = () => [
     ['3', 'No automated backup of PostgreSQL or of the HDD.', 'A drive failure loses data.', 'Daily `pg_dump` to the HDD and a periodic copy of the HDD to another disk.'],
     ['4', 'A personal project publishes ports 5174/8080, which are blocked everywhere.', 'That project is not reachable.', 'Publish it under its own name through Nginx on 443 (Section 13).'],
     ['5', 'Docker and PostgreSQL run on a USB flash drive.', 'Flash wears out with database writes.', 'Monitor; consider an SSD later.'],
-    ['6', 'Server certificate expires on 04 Dec 2027.', 'HTTPS stops being trusted.', 'Renew in November 2027 (15.2).'],
+    ['6', 'Server certificate expires on 11 Dec 2027 (notAfter 21:38:24 GMT).', 'HTTPS stops being trusted.', 'Renew in November 2027 (15.2).'],
   ], [4, 32, 30, 34]),
   H2('15.2 Renewing the server certificate'),
   ...code(['cd /etc/homelab/tls', 'sudo openssl req -new -key homelab.key -out homelab.csr -subj "/C=BR/O=HomeLab/CN=homelab.local"', 'sudo openssl x509 -req -in homelab.csr -CA ../pki/ca/homelab-ca.crt -CAkey ../pki/ca/homelab-ca.key \\', '  -CAserial ../pki/ca/homelab-ca.srl -out homelab.crt -days 365 -sha256 -extfile homelab.ext', 'sudo openssl verify -CAfile ../pki/ca/homelab-ca.crt homelab.crt', 'cd ~/homelab && docker compose restart web'], 'Same key, new 1-year certificate; clients need no change because the CA is the same'),

@@ -1,0 +1,18 @@
+digraph G { rankdir=TB; bgcolor="white"; pad=0.3; nodesep=0.5; ranksep=0.5;
+node [shape=box style="rounded,filled" fillcolor="#EEF3F8" color="#1F3A5F" fontname="Inter" fontsize=11 penwidth=1.3];
+edge [color="#1F3A5F" fontname="Inter" fontsize=9 penwidth=1.2];
+cakey [label="homelab-ca.key\nRSA 4096, AES-256 encrypted\nchmod 600 · never leaves the Pi" fillcolor="#FDECEC" color="#C0392B"];
+ca [label="HomeLab Root CA (homelab-ca.crt)\nself-signed · SHA-256 · 10 years\nCA:TRUE, pathlen:0 · keyCertSign, cRLSign"];
+key [label="homelab.key\nRSA 2048 · chmod 600" fillcolor="#FDECEC" color="#C0392B"];
+csr [label="homelab.csr\nCN=homelab.local"];
+ext [label="homelab.ext\nSAN: homelab.local, homelab\nserverAuth · CA:FALSE"];
+crt [label="homelab.crt\nsigned by the CA · 365 days"];
+nginx [label="home-web (Nginx)\nTLS 1.2 / 1.3 on :443" fillcolor="#E6F4F1" color="#2A9D8F"];
+client [label="Windows client\nCA imported into\nTrusted Root Certification Authorities" fillcolor="#E6F4F1" color="#2A9D8F"];
+cakey -> ca [label="openssl req -x509"];
+key -> csr [label="openssl req -new"];
+csr -> crt; ext -> crt; ca -> crt [label="openssl x509 -req\n(-CA / -CAkey)"];
+crt -> nginx [label="bind mount :ro"]; key -> nginx [label="bind mount :ro"];
+ca -> client [label="scp + Import-Certificate" style=dashed];
+client -> nginx [label="HTTPS: chain validated\nagainst the imported CA"];
+}

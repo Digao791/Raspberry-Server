@@ -1,0 +1,21 @@
+digraph G { rankdir=TB; bgcolor="white"; pad=0.3; nodesep=0.5; ranksep=0.4;
+node [shape=box style="rounded,filled" fillcolor="#EEF3F8" color="#1F3A5F" fontname="Inter" fontsize=10 penwidth=1.2];
+edge [color="#1F3A5F" fontname="Inter" fontsize=9];
+pkt [label="Incoming packet" shape=ellipse fillcolor="#FFFFFF"];
+pre [label="PREROUTING\nDocker DNAT\n(80/443/5174/8080 → container)"];
+local [label="Destined to\nthe Pi itself?" shape=diamond fillcolor="#FFFFFF"];
+subgraph cluster_in { label="INPUT path (sshd, docker-proxy IPv6)"; fontname="Inter Bold" fontsize=11; style=rounded; color="#1F3A5F";
+ hti [label="1. homelab_tailnet input\n(prio -10)\ntailscale0: only tcp/22" fillcolor="#FFF4E5" color="#E07A1F"];
+ tsi [label="2. ts-input\n(Tailscale)"];
+ ufw [label="3. UFW\nallow 22/80/443 on wlan0\nfrom LAN only"];
+ dropi [label="Policy DROP" fillcolor="#FDECEC" color="#C0392B"]; }
+subgraph cluster_fw { label="FORWARD path (published Docker ports)"; fontname="Inter Bold" fontsize=11; style=rounded; color="#1F3A5F";
+ htf [label="1. homelab_tailnet forward\n(prio -10)\ntailscale0: drop all" fillcolor="#FFF4E5" color="#E07A1F"];
+ tsf [label="2. ts-forward"];
+ du [label="3. DOCKER-USER\nwlan0: allow original dport 80/443\nfrom LAN, else DROP"];
+ dk [label="4. DOCKER chain\naccept to container"];
+ }
+pkt -> pre -> local;
+local -> hti [label="yes"]; hti -> tsi -> ufw -> dropi [label="no match"];
+local -> htf [label="no"]; htf -> tsf -> du -> dk;
+}

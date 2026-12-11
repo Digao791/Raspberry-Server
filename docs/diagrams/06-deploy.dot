@@ -1,0 +1,16 @@
+digraph G { rankdir=TB; bgcolor="white"; pad=0.3; nodesep=0.35; ranksep=0.45;
+node [shape=box style="rounded,filled" fillcolor="#EEF3F8" color="#1F3A5F" fontname="Inter" fontsize=10 penwidth=1.2];
+edge [color="#1F3A5F" fontname="Inter" fontsize=9];
+dev [label="git push\nto main" shape=ellipse fillcolor="#FFFFFF"];
+subgraph cluster_gh { label="GitHub Actions"; fontname="Inter Bold"; style=rounded; color="#1F3A5F";
+ build [label="build job (matrix)\nQEMU + Buildx\nlinux/arm64"];
+ deploy [label="deploy job\n1. join tailnet (OAuth, tag:ci)\n2. ssh user@homelab <target>"]; }
+ghcr [label="GHCR\nghcr.io/digao791/<image>\n:<sha> and :latest" fillcolor="#E6F4F1" color="#2A9D8F"];
+subgraph cluster_pi { label="Raspberry Pi"; fontname="Inter Bold"; style=rounded; color="#1F3A5F";
+ sshd [label="sshd\nkey with command=\"/opt/apps/deploy.sh\"\nno-pty, no-port-forwarding" fillcolor="#FFF4E5" color="#E07A1F"];
+ script [label="/opt/apps/deploy.sh\n$SSH_ORIGINAL_COMMAND = target"];
+ compose [label="docker compose\npull + up -d"]; }
+dev -> build -> ghcr [label="push"]; build -> deploy [label="needs"];
+deploy -> sshd [label="Tailscale\n(WireGuard)" color="#E07A1F" fontcolor="#E07A1F"];
+sshd -> script -> compose; ghcr -> compose [label="pull images" style=dashed];
+}

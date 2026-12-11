@@ -1,0 +1,16 @@
+digraph G { rankdir=LR; bgcolor="white"; pad=0.3; nodesep=0.35; ranksep=0.7;
+node [shape=box style="rounded,filled" fillcolor="#EEF3F8" color="#1F3A5F" fontname="Inter" fontsize=11 penwidth=1.3];
+edge [color="#1F3A5F" fontname="Inter" fontsize=9 penwidth=1.2];
+pi [label="Raspberry Pi 3 Model B\nBCM2837 · 4× Cortex-A53 · 1 GB RAM\nhostname: homelab" fillcolor="#1F3A5F" fontcolor="white"];
+sd [label="microSD 16 GB\n/boot/firmware (vfat 512 MB)\n/ (ext4 14.3 GB)\nOperating system"];
+psu [label="Power supply\n5.1 V"];
+wifi [label="On-board Wi-Fi 2.4 GHz\nwlan0 → home router"];
+eth [label="On-board Ethernet\neth0 (no cable)" fillcolor="#F4F4F4" color="#888888" fontcolor="#555555"];
+hub [label="USB 2.0 hub\n(Huasheng 214b:7260)"];
+usbd [label="SanDisk Cruzer Blade 32 GB\next4 → /mnt/docker\nDocker data-root" fillcolor="#E6F4F1" color="#2A9D8F"];
+hdd [label="External HDD 1 TB\nJMicron JMS578 USB-SATA\nNTFS → /mnt/storage\nDocuments, photos, videos" fillcolor="#E6F4F1" color="#2A9D8F"];
+spare [label="Phison USB DISK 32 GB\nspare (not mounted)" fillcolor="#F4F4F4" color="#888888" fontcolor="#555555"];
+psu -> pi [label="micro-USB"]; sd -> pi [label="SD slot"];
+pi -> wifi [dir=none]; pi -> eth [dir=none style=dashed color="#888888"];
+pi -> hub [label="USB"]; hub -> usbd; hub -> hdd; hub -> spare [style=dashed color="#888888"];
+}

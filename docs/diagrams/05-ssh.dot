@@ -1,0 +1,15 @@
+digraph G { rankdir=LR; bgcolor="white"; pad=0.3; nodesep=0.4; ranksep=0.6;
+node [shape=box style="rounded,filled" fillcolor="#EEF3F8" color="#1F3A5F" fontname="Inter" fontsize=11 penwidth=1.3];
+edge [color="#1F3A5F" fontname="Inter" fontsize=9 penwidth=1.2];
+subgraph cluster_w { label="Windows PC"; fontname="Inter Bold"; style=rounded; color="#1F3A5F";
+ priv [label="homelab_ed25519\n(private key, stays here)" fillcolor="#FDECEC" color="#C0392B"];
+ pub [label="homelab_ed25519.pub\n(public key)"]; }
+subgraph cluster_p { label="homelab (Raspberry Pi)"; fontname="Inter Bold"; style=rounded; color="#1F3A5F";
+ ak [label="~/.ssh/authorized_keys\n(chmod 600, dir 700)"];
+ sshd [label="sshd\nAuthenticationMethods publickey\nPasswordAuthentication no"]; }
+priv -> pub [label="ssh-keygen -t ed25519" style=dashed];
+pub -> ak [label="1. copied once\n(over password SSH)"];
+sshd -> priv [label="2. challenge"];
+priv -> sshd [label="3. signature (private key\nnever sent)"];
+ak -> sshd [label="4. verify signature\nwith public key"];
+}

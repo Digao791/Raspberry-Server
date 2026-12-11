@@ -1,0 +1,11 @@
+digraph G { rankdir=LR; bgcolor="white"; pad=0.3; nodesep=0.3; ranksep=0.6;
+node [shape=box style="rounded,filled" fillcolor="#EEF3F8" color="#1F3A5F" fontname="Inter" fontsize=10 penwidth=1.2];
+edge [color="#1F3A5F" fontname="Inter" fontsize=9];
+sd [label="microSD 16 GB (mmcblk0)\np1 vfat → /boot/firmware\np2 ext4 noatime → /"];
+usb [label="USB 32 GB (SanDisk)\nsdb1 ext4 → /mnt/docker\nnofail, 10 s timeout" fillcolor="#E6F4F1" color="#2A9D8F"];
+hdd [label="HDD 1 TB (sda)\nsda2 ntfs3 → /mnt/storage\nuid/gid 1000, nofail, 30 s" fillcolor="#E6F4F1" color="#2A9D8F"];
+os [label="Debian 13 + configs\n/etc/homelab, /opt/apps"];
+dr [label="/mnt/docker/docker\n(Docker data-root)\nimages, containers,\nvolume postgres_data"];
+media [label="Documents, photos, videos"];
+sd -> os; usb -> dr; hdd -> media;
+}

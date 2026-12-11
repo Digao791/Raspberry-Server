@@ -1,0 +1,15 @@
+[Unit]
+Description=HomeLab: tailnet restricted to deployments (TCP 22 only)
+Documentation=https://github.com/Digao791/Raspberry-Server#tailscale-lock-down
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target tailscaled.service docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/homelab/tailscale-lockdown.nft
+ExecStop=/usr/sbin/nft delete table inet homelab_tailnet
+
+[Install]
+WantedBy=multi-user.target

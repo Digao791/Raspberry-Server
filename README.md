@@ -16,7 +16,10 @@ This repository holds three things:
 
 ## 📘 Documentation
 
-**[HomeLab-Raspberry-Pi-Documentation.docx](docs/HomeLab-Raspberry-Pi-Documentation.docx)** · Word, English, 42 pages
+**[HomeLab-Raspberry-Pi-Documentation.pdf](docs/HomeLab-Raspberry-Pi-Documentation.pdf)** · read it directly on GitHub  
+**[HomeLab-Raspberry-Pi-Documentation.docx](docs/HomeLab-Raspberry-Pi-Documentation.docx)** · editable Word version
+
+English, 42 pages.
 
 | # | Section | What it covers |
 |---|---|---|
@@ -168,6 +171,7 @@ sudo systemctl enable --now homelab-tailnet-firewall.service
 .
 ├── .github/workflows/deploy-pi.yml   # reusable build + deploy workflow
 ├── docs/
+│   ├── HomeLab-Raspberry-Pi-Documentation.pdf
 │   ├── HomeLab-Raspberry-Pi-Documentation.docx
 │   ├── diagrams/                     # Graphviz sources (.dot) and PNG diagrams
 │   └── build/                        # scripts that generate the Word document
@@ -185,6 +189,7 @@ sudo bash scripts/collect-pi-config.sh > pi-config.txt 2>&1
 dot -Tpng -Gdpi=200 docs/diagrams/02-network.dot -o docs/diagrams/02-network.png
 cd docs/build && npm install docx
 node build.js ../HomeLab-Raspberry-Pi-Documentation.docx && python3 fixbdr.py ../HomeLab-Raspberry-Pi-Documentation.docx
+soffice --headless --convert-to pdf --outdir .. ../HomeLab-Raspberry-Pi-Documentation.docx
 ```
 
 Never commit `pi-config.txt`: it contains network identifiers.

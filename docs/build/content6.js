@@ -96,7 +96,7 @@ module.exports = () => [
   ...code([
     'sudo apt install avahi-utils',
     '',
-    '# /etc/systemd/system/avahi-alias-finance.service  (example name)',
+    '# /etc/systemd/system/avahi-alias-finance.service',
     '[Unit]',
     'Description=mDNS alias finance.local',
     'After=avahi-daemon.service network-online.target',

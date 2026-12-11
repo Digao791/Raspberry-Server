@@ -141,6 +141,7 @@ module.exports = () => [
   ...code(['Resolve-DnsName finance.local', 'Test-NetConnection finance.local -Port 443'], 'On Windows (PowerShell)'),
 
   H2('13.9 Adding the next project'),
+  P('The steps below are automated by `scripts/add-project.sh` (13.10). Done by hand, they are:'),
   ...steps([
     'In the project repository, create `infra/deploy/` with a `compose.yml` without ports, unique `container_name` values and only the web container on `proxy`, plus its production `nginx.conf` and `Dockerfile.web`.',
     'On the Pi, put that `compose.yml` in `/home/homelab/<project>/` and deploy as usual (Section 12). The deploy only pulls the images.',
@@ -149,4 +150,32 @@ module.exports = () => [
     'Create an `avahi-publish` service for `<name>.local`.',
     'Start the project (from the Home-System or with `docker compose up -d`) and run the checks above.',
   ], 4),
+
+  H2('13.10 Automating it: scripts/add-project.sh'),
+  P('`scripts/add-project.sh` does steps 2 to 5 on the Pi from the project name. Only step 1 (the deploy files in the project repository) stays manual.'),
+  ...code([
+    '# From the Windows PC: copy the script to the Pi',
+    'scp scripts/add-project.sh homelab@homelab.local:~/',
+    '',
+    '# On the Pi',
+    'sudo bash ~/add-project.sh <project> Digao791/<Repo> --dry-run    # preview, changes nothing',
+    'sudo bash ~/add-project.sh <project> Digao791/<Repo>              # apply',
+  ]),
+  table(['Argument', 'Meaning'], [
+    ['`<project>`', 'Folder `/home/homelab/<project>/`, deploy target and local name `<project>.local`. Only `a-z`, `0-9` and `-`.'],
+    ['`<compose-source>`', 'A local file, `Owner/Repo` (reads `infra/deploy/compose.yml` from `main`), `Owner/Repo@branch`, or a full `https://raw.githubusercontent.com/...` URL. A private repository cannot be downloaded this way: copy the file and pass its path.'],
+    ['`--host <name>`', 'Local name when it differs from the folder name (`--host finance` gives `finance.local`).'],
+    ['`--upstream <name:port>`', 'Container that receives the traffic. Default `<project>-web:80`.'],
+    ['`--ip <address>`', 'LAN address announced by mDNS. Default: detected from the default route.'],
+    ['`--start`', 'Also start the project containers. By default only the images are pulled.'],
+    ['`--dry-run`', 'Print what would change and change nothing.'],
+  ], [28, 72]),
+  P('What makes it safe to run more than once, or to fail half-way:'),
+  ...bullets([
+    '**Idempotent**: each step checks first and is skipped when already done. The certificate is reissued only if the name is missing from it, the Nginx blocks are marked with `# >>> project <name>` comments and never added twice, the systemd unit is rewritten only if it changed.',
+    '**Backup and automatic rollback**: every file it touches is copied to `/var/backups/homelab-add-project/<project>-<date>/` first. If any step fails (wrong CA passphrase, `nginx -t` error, failed pull...), all files are restored, the new service is removed and `home-web` is recreated with the previous files.',
+    '**Certificate checks**: the new certificate is verified against the CA, must contain the new name and must match `homelab.key` before it replaces the old one (with `cp`, so the bind-mounted file keeps its inode).',
+    '**Warnings** if the compose file publishes ports, lacks the expected `container_name`, does not use the `proxy` network, or uses `${VARIABLES}` without a `.env` file.',
+    'It asks for the **CA key passphrase** when it reissues the certificate; the passphrase is never stored.',
+  ]),
 ];

@@ -11,7 +11,7 @@ const cover = [
   ...img('' + __dirname + '/../diagrams/00-hardware-illustration.png' + '', 'Generic illustration of the hardware used.', 560, 340),
   new Paragraph({ spacing: { before: 600, after: 60 }, children: [new TextRun({ text: 'Repository: ', bold: true }), new TextRun('Digao791/Raspberry-Server')] }),
   new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: 'Owner: ', bold: true }), new TextRun('Rodrigo')] }),
-  new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: 'Version: ', bold: true }), new TextRun('1.1 · 11 December 2026')] }),
+  new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: 'Version: ', bold: true }), new TextRun('1.2 · 11 December 2026')] }),
   new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: 'Language: ', bold: true }), new TextRun('English')] }),
 ];
 
@@ -27,7 +27,7 @@ const front = [
   P('**Sources.** All values come from the Raspberry Pi itself, collected on 11 December 2026 with two read-only scripts (`scripts/collect-pi-config.sh` and a second script for configuration files and shell history), from the owner\'s notes on the certificate authority and SSH key setup, and from the `Digao791/Home-Server` repository. Nothing was assumed: where a value could not be read, the document says so.'),
   P('**Redactions.** This repository is public. Network identifiers are replaced by placeholders: `<LAN_SUBNET>` (private IPv4 range of the home LAN), `<IPV6_PREFIX>` (ISP IPv6 prefix), `<WIFI_SSID>`, `<PI_TAILNET_IP>`, UUIDs and PARTUUIDs. No passwords, private keys or tokens appear anywhere.'),
   P('**Images.** Hardware pictures are generic illustrations. All diagrams were drawn for this document.'),
-  table(['Version', 'Date', 'Change'], [['1.0', '11 Dec 2026', 'First complete edition (replaces the earlier Portuguese Markdown notes).'], ['1.1', '11 Dec 2026', 'Deploy only pulls images; new Section 13 on publishing projects under their own name.']], [15, 20, 65]),
+  table(['Version', 'Date', 'Change'], [['1.0', '11 Dec 2026', 'First complete edition (replaces the earlier Portuguese Markdown notes).'], ['1.1', '11 Dec 2026', 'Deploy only pulls images; new Section 13 on publishing projects under their own name.'], ['1.2', '11 Dec 2026', 'Section 13.10: scripts/add-project.sh.']], [15, 20, 65]),
   new Paragraph({ pageBreakBefore: true, spacing: { after: 200 }, children: [new TextRun({ text: 'Contents', font, size: 32, bold: true, color: NAVY })] }),
   ...TOC,
 ];

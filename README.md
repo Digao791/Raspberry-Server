@@ -166,6 +166,28 @@ Projects are not given their own ports. Each one is served on **443 of the Home-
 4. Add `DNS.N=<name>.local` to the certificate and reissue it with the same CA.
 5. Announce the name with a systemd service running `avahi-publish -a -R <name>.local <PI_LAN_IP>`.
 
+### Automated: `scripts/add-project.sh`
+
+Steps 1 and 3 to 5 above (plus copying the compose file) are done on the Pi by one script, from the project name. It is idempotent, backs up every file it touches and restores them all if any step fails (for example `nginx -t`).
+
+```bash
+scp scripts/add-project.sh homelab@homelab.local:~/          # from the PC
+sudo bash ~/add-project.sh <project> Digao791/<Repo> --dry-run   # on the Pi: preview
+sudo bash ~/add-project.sh <project> Digao791/<Repo>             # apply
+```
+
+| Argument | Meaning |
+|---|---|
+| `<project>` | Folder `/home/homelab/<project>/`, deploy target and name `<project>.local` |
+| `<compose-source>` | Local file, `Owner/Repo` (uses `infra/deploy/compose.yml` on `main`), `Owner/Repo@branch` or a raw URL |
+| `--host <name>` | Local name if different from the folder (`--host finance` → `finance.local`) |
+| `--upstream <name:port>` | Container that receives the traffic (default `<project>-web:80`) |
+| `--ip <address>` | LAN address for mDNS (default: detected) |
+| `--start` | Also start the containers (default: images only, the Home-System starts them) |
+| `--dry-run` | Show the changes without applying them |
+
+It asks for the CA key passphrase when the certificate must be reissued.
+
 > Use `<name>.local`, not `<name>.homelab.local`. On the Windows PC, `finance.homelab.local` did not resolve while `finance.local` did. Microsoft does not document this limit, but it is widely reported, RFC 6762 recommends a flat `.local` namespace, and Linux `nss-mdns` rejects names with more than two labels by default.
 
 ## 🔒 Tailscale lock-down
@@ -201,6 +223,7 @@ sudo systemctl enable --now homelab-tailnet-firewall.service
 │   ├── diagrams/                     # Graphviz sources (.dot) and PNG diagrams
 │   └── build/                        # scripts that generate the Word document
 ├── scripts/
+│   ├── add-project.sh                # publish a new project at https://<name>.local
 │   ├── collect-pi-config.sh          # read-only collection of the Pi's configuration
 │   └── deploy.sh                     # /opt/apps/deploy.sh: forced command of the deploy key
 └── tailscale/                        # tailnet policy + local nftables lock-down

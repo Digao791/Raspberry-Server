@@ -35,8 +35,9 @@ English, 42 pages.
 | 10 | System Hardening | Fail2Ban, AppArmor, sysctl, automatic security updates, log rotation, Lynis |
 | 11 | Home-System Application | Containers, Compose files, controlled Docker access, data locations |
 | 12 | Automated Deployment | GitHub Actions → GHCR → Tailscale → SSH forced command |
-| 13 | Persistence and Validation | What survives a reboot and how to test IPv4/IPv6 access |
-| 14 | Maintenance and Known Issues | Findings, certificate renewal, routine checks |
+| 13 | Publishing Projects Under Their Own Name | `https://<name>.local` through the Home-System Nginx, `proxy` network, mDNS alias |
+| 14 | Persistence and Validation | What survives a reboot and how to test IPv4/IPv6 access |
+| 15 | Maintenance and Known Issues | Findings, certificate renewal, routine checks |
 
 ---
 
@@ -48,8 +49,9 @@ English, 42 pages.
 | **Storage** | microSD 16 GB (OS) · USB 32 GB ext4 (Docker) · HDD 1 TB NTFS (files) · USB 32 GB (spare) · powered USB hub |
 | **OS** | Raspberry Pi OS 64-bit (Debian 13 "trixie"), headless (`multi-user.target`) |
 | **Runtime** | Docker CE + Compose, data-root on the USB drive, cgroup v2 memory limits |
-| **Access** | LAN only: SSH (22), HTTP→HTTPS redirect (80), HTTPS (443) · `https://homelab.local` |
+| **Access** | LAN only: SSH (22), HTTP→HTTPS redirect (80), HTTPS (443) · `https://homelab.local` and project names such as `https://finance.local` |
 | **Remote** | Tailscale, deployments only (`tag:ci` → TCP 22) |
+| **TLS** | Own root CA (valid until 01 Dec 2036) · server certificate for `homelab.local`, `homelab`, `finance.local`, valid until **11 Dec 2027** |
 
 ### 🔐 Security controls
 
@@ -153,6 +155,18 @@ ssh homelab@homelab.local 'bash -n /tmp/deploy.sh && install -m 755 /tmp/deploy.
 5. Deploys only pull the images. Start the containers from the Home-System application (or by hand with `docker compose up -d` in the project folder).
 
 ---
+
+## 🌐 Publishing a project under its own name
+
+Projects are not given their own ports. Each one is served on **443 of the Home-System Nginx** under a local name, for example `https://finance.local` (Section 13 of the documentation):
+
+1. `docker network create proxy` once on the Pi. Only the web container of each project joins it.
+2. In the project repository, keep production files in `infra/deploy/` (`compose.yml` without `ports:`, unique `container_name` values, `nginx.conf`, `Dockerfile.web`).
+3. Add `server` blocks for `<name>.local` in the Home-System Nginx, using `resolver 127.0.0.11` and a variable in `proxy_pass` so a stopped project never stops the Home-System.
+4. Add `DNS.N=<name>.local` to the certificate and reissue it with the same CA.
+5. Announce the name with a systemd service running `avahi-publish -a -R <name>.local <PI_LAN_IP>`.
+
+> Use `<name>.local`, not `<name>.homelab.local`. On the Windows PC, `finance.homelab.local` did not resolve while `finance.local` did. Microsoft does not document this limit, but it is widely reported, RFC 6762 recommends a flat `.local` namespace, and Linux `nss-mdns` rejects names with more than two labels by default.
 
 ## 🔒 Tailscale lock-down
 

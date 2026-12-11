@@ -68,9 +68,11 @@ module.exports = () => [
     'The deploy only pulls the images. The containers are started by the Home-System application (or by hand with `docker compose up -d` in the project folder).',
   ], 2),
 
-  // ───────────────────────── 13. PERSISTENCE & VALIDATION
-  H1('13. Persistence After Reboot and Validation'),
-  H2('13.1 What brings each part back after a reboot'),
+  ...require('./content6')(),
+
+  // ───────────────────────── 14. PERSISTENCE & VALIDATION
+  H1('14. Persistence After Reboot and Validation'),
+  H2('14.1 What brings each part back after a reboot'),
   table(['Component', 'Mechanism'], [
     ['Kernel parameters (cgroups, AppArmor)', '`/boot/firmware/cmdline.txt`'],
     ['Mounts', '`/etc/fstab` with UUID and `nofail`'],
@@ -85,7 +87,7 @@ module.exports = () => [
     ['Updates and audits', '`apt-daily*.timer`, `lynis.timer`, `logrotate.timer`'],
   ], [35, 65]),
   ...code(['sudo reboot', '# about 2 minutes later', 'ssh homelab', 'findmnt /mnt/docker /mnt/storage', 'systemctl is-active docker ufw fail2ban apparmor tailscaled homelab-tailnet-firewall', 'sudo ufw status verbose', 'sudo iptables -S DOCKER-USER && sudo ip6tables -S DOCKER-USER', 'sudo nft list table inet homelab_tailnet', 'docker ps --format "table {{.Names}}\\t{{.Status}}"', 'vcgencmd get_throttled'], 'Post-reboot checklist'),
-  H2('13.2 Local IPv4 and IPv6 validation'),
+  H2('14.2 Local IPv4 and IPv6 validation'),
   P('From another computer on the LAN:'),
   ...code([
     'nc -vz -4 homelab.local 22        # open',
@@ -99,20 +101,20 @@ module.exports = () => [
   ]),
   P('From a device with Tailscale outside the house, every port must be refused, including 22 and 443. On the Pi itself, outbound connectivity was validated with `ping -c1 1.1.1.1` (IPv4) and `ping -6 -c1 2606:4700:4700::1111` (IPv6), and listening sockets with `sudo ss -tulpn`.'),
 
-  // ───────────────────────── 14. MAINTENANCE
-  H1('14. Maintenance and Known Issues'),
-  H2('14.1 Known issues found during the inspection'),
+  // ───────────────────────── 15. MAINTENANCE
+  H1('15. Maintenance and Known Issues'),
+  H2('15.1 Known issues found during the inspection'),
   table(['#', 'Finding', 'Impact', 'Suggested action'], [
     ['1', 'The ISP changed the LAN IPv6 prefix. UFW and DOCKER-USER still allow the old `<IPV6_PREFIX>::/64`.', 'Global IPv6 access to 22/80/443 from the LAN is blocked (fails closed). IPv4 and link-local IPv6 work.', 'Rely on IPv4 + link-local, or update the prefix in UFW and `docker-firewall.sh` when it changes.'],
     ['2', 'The `homelab-access` key appears twice in `authorized_keys`.', 'None.', 'Remove one line.'],
     ['3', 'No automated backup of PostgreSQL or of the HDD.', 'A drive failure loses data.', 'Daily `pg_dump` to the HDD and a periodic copy of the HDD to another disk.'],
-    ['4', 'A personal project publishes ports 5174/8080, which are blocked everywhere.', 'That project is not reachable.', 'Serve it through Nginx on 443 or allow its ports on the LAN.'],
+    ['4', 'A personal project publishes ports 5174/8080, which are blocked everywhere.', 'That project is not reachable.', 'Publish it under its own name through Nginx on 443 (Section 13).'],
     ['5', 'Docker and PostgreSQL run on a USB flash drive.', 'Flash wears out with database writes.', 'Monitor; consider an SSD later.'],
-    ['6', 'Server certificate expires on 04 Dec 2027.', 'HTTPS stops being trusted.', 'Renew in November 2027 (14.2).'],
+    ['6', 'Server certificate expires on 11 Dec 2027 (notAfter 21:38:24 GMT).', 'HTTPS stops being trusted.', 'Renew in November 2027 (15.2).'],
   ], [4, 32, 30, 34]),
-  H2('14.2 Renewing the server certificate'),
+  H2('15.2 Renewing the server certificate'),
   ...code(['cd /etc/homelab/tls', 'sudo openssl req -new -key homelab.key -out homelab.csr -subj "/C=BR/O=HomeLab/CN=homelab.local"', 'sudo openssl x509 -req -in homelab.csr -CA ../pki/ca/homelab-ca.crt -CAkey ../pki/ca/homelab-ca.key \\', '  -CAserial ../pki/ca/homelab-ca.srl -out homelab.crt -days 365 -sha256 -extfile homelab.ext', 'sudo openssl verify -CAfile ../pki/ca/homelab-ca.crt homelab.crt', 'cd ~/homelab && docker compose restart web'], 'Same key, new 1-year certificate; clients need no change because the CA is the same'),
-  H2('14.3 Routine'),
+  H2('15.3 Routine'),
   table(['When', 'Task'], [
     ['Weekly', '`sudo fail2ban-client status sshd`, `docker ps`, `df -h`, `vcgencmd get_throttled`'],
     ['Monthly', '`sudo apt update && sudo apt full-upgrade` (kernel, firmware, Docker), `sudo needrestart`, read the Lynis report'],

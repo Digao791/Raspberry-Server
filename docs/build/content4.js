@@ -59,7 +59,7 @@ module.exports = () => [
   H1('11. Home-System Application'),
   P('**Home-System** (repository `Digao791/Home-Server`) is a self-hosted dashboard for the home lab: session-based login, host metrics (CPU, memory, uptime, storage), an application registry with health checks, a file browser for the HDD, photo and video galleries with generated thumbnails, and a controlled view of Docker containers.'),
   table(['Container', 'Image / technology', 'Memory limit', 'Network', 'Published'], [
-    ['`home-web`', 'Nginx serving the React 19 build + reverse proxy for `/api/`', '64 MB', 'home-network', '80, 443'],
+    ['`home-web`', 'Nginx serving the React 19 build + reverse proxy for `/api/` and for published projects', '64 MB', 'home-network, proxy', '80, 443'],
     ['`home-api`', 'Java 21, Spring Boot, Spring Security, FFmpeg', '512 MB (JVM heap 64–256 MB)', 'home-network, docker-network', 'none'],
     ['`home-database`', 'PostgreSQL 18 (alpine), Flyway migrations', '192 MB', 'home-network', 'none'],
     ['`home-docker-proxy`', 'HAProxy 3.2 (alpine)', '64 MB', 'docker-network (internal)', 'none'],

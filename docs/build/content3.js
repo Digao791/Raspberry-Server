@@ -66,7 +66,7 @@ module.exports = () => [
     '# 3. Extensions file',
     'sudo nano /etc/homelab/tls/homelab.ext',
   ]),
-  ...code(['basicConstraints=critical,CA:FALSE', 'keyUsage=critical,digitalSignature,keyEncipherment', 'extendedKeyUsage=serverAuth', 'subjectKeyIdentifier=hash', 'authorityKeyIdentifier=keyid,issuer', '', 'subjectAltName=@alt_names', '', '[alt_names]', 'DNS.1=homelab.local', 'DNS.2=homelab'], '/etc/homelab/tls/homelab.ext'),
+  ...code(['basicConstraints=critical,CA:FALSE', 'keyUsage=critical,digitalSignature,keyEncipherment', 'extendedKeyUsage=serverAuth', 'subjectKeyIdentifier=hash', 'authorityKeyIdentifier=keyid,issuer', '', 'subjectAltName=@alt_names', '', '[alt_names]', 'DNS.1=homelab.local', 'DNS.2=homelab', 'DNS.3=finance.local      # added later for a project (Section 13)'], '/etc/homelab/tls/homelab.ext'),
   ...code([
     '# 4. The CA signs the request (asks for the CA passphrase)',
     'sudo openssl x509 -req -in /etc/homelab/tls/homelab.csr \\',
@@ -85,7 +85,7 @@ module.exports = () => [
     ['`subjectKeyIdentifier`, `authorityKeyIdentifier`', 'Fingerprints that let clients link the certificate to the CA that signed it.'],
     ['`subjectAltName`', 'The names browsers check: `homelab.local` and `homelab`. Modern browsers ignore the CN and use only this list.'],
     ['`-CAcreateserial`', 'Creates `homelab-ca.srl`, which stores the serial number of each issued certificate.'],
-    ['`-days 365`', 'Valid from 04 Dec 2026 to **04 Dec 2027**; must be renewed before that date.'],
+    ['`-days 365`', 'First issued 04 Dec 2026. Reissued on 11 Dec 2026 to add `finance.local` (Section 13), now valid until **11 Dec 2027**; must be renewed before that date.'],
   ], [38, 62]),
   H3('Files and permissions'),
   table(['File', 'Mode', 'Secret?', 'Content'], [
@@ -178,7 +178,7 @@ module.exports = () => [
     ['`in on wlan0`', 'The rule applies only to packets arriving on the Wi-Fi interface. Packets on `tailscale0` or Docker bridges do not match.'],
     ['`from <LAN_SUBNET>`', 'Only devices on the home LAN. Anything else, even if it somehow reached the Pi, is dropped.'],
     ['`fe80::/10`', 'IPv6 link-local addresses. Every IPv6 device has one, and they only work on the same network segment.'],
-    ['`<IPV6_PREFIX>::/64`', 'The global IPv6 prefix that the ISP gave the LAN at configuration time (see Section 14).'],
+    ['`<IPV6_PREFIX>::/64`', 'The global IPv6 prefix that the ISP gave the LAN at configuration time (see Section 15).'],
     ['`logging low`', 'Blocked packets are logged as `[UFW BLOCK]` in the kernel log, with rate limiting.'],
   ], [25, 75]),
   H2('9.3 The Docker problem and the DOCKER-USER chain'),

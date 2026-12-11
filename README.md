@@ -73,7 +73,7 @@ English, 42 pages.
 
 ## 🚀 Reusable deploy workflow
 
-[`.github/workflows/deploy-pi.yml`](.github/workflows/deploy-pi.yml) builds the project's images for `linux/arm64`, pushes them to GHCR and deploys them to the Pi.
+[`.github/workflows/deploy-pi.yml`](.github/workflows/deploy-pi.yml) builds the project's images for `linux/arm64`, pushes them to GHCR and makes the Pi pull them. The deploy **does not start containers**, except for the Home-System itself (`homelab`); the containers of the other projects are started by the Home-System application.
 
 ```mermaid
 flowchart LR
@@ -81,8 +81,9 @@ flowchart LR
     B --> C[(GHCR<br/>:sha and :latest)]
     B --> D[Deploy job<br/>joins tailnet as tag:ci]
     D -->|SSH over Tailscale| E[Pi: forced command<br/>/opt/apps/deploy.sh]
-    E --> F[docker compose pull<br/>docker compose up -d]
+    E --> F[docker compose pull<br/>up -d only for homelab]
     C -.-> F
+    F -.-> G[Home-System app<br/>starts the containers]
 ```
 
 ### Usage
@@ -123,7 +124,7 @@ jobs:
 | `platforms` | | `linux/arm64` | Build platforms |
 | `registry-owner` | | repository owner, lowercase | GHCR namespace |
 | `tailscale-tags` | | `tag:ci` | Tags of the ephemeral Tailscale node |
-| `deploy` | | `true` | `false` = build and push only |
+| `deploy` | | `true` | `false` = build and push only (the Pi does not pull) |
 
 ### Secrets (in the calling repository)
 
@@ -134,12 +135,22 @@ jobs:
 | `PI_USER` / `PI_HOST` | SSH user and the Pi's tailnet name or address |
 | `PI_KNOWN_HOSTS` | *Optional.* Pi host key line, so the runner verifies the host instead of trusting it on first use |
 
+### Installing or updating the deploy script on the Pi
+
+`scripts/deploy.sh` is the source of `/opt/apps/deploy.sh`. Copy it to the Pi and install it:
+
+```bash
+scp scripts/deploy.sh homelab@homelab.local:/tmp/deploy.sh
+ssh homelab@homelab.local 'bash -n /tmp/deploy.sh && install -m 755 /tmp/deploy.sh /opt/apps/deploy.sh && rm /tmp/deploy.sh'
+```
+
 ### Adding a new project to the Pi
 
 1. On the Pi, create `/home/homelab/<project>/compose.yml` using `image: ghcr.io/digao791/<image>:latest`.
 2. Add the secrets above to the project repository.
 3. Add the workflow above with `deploy-target: <project>`.
 4. If the project must be reachable on the LAN, allow its port in UFW and in `ALLOWED_PORTS` of `/etc/homelab/firewall/docker-firewall.sh`.
+5. Deploys only pull the images. Start the containers from the Home-System application (or by hand with `docker compose up -d` in the project folder).
 
 ---
 
@@ -175,7 +186,9 @@ sudo systemctl enable --now homelab-tailnet-firewall.service
 │   ├── HomeLab-Raspberry-Pi-Documentation.docx
 │   ├── diagrams/                     # Graphviz sources (.dot) and PNG diagrams
 │   └── build/                        # scripts that generate the Word document
-├── scripts/collect-pi-config.sh      # read-only collection of the Pi's configuration
+├── scripts/
+│   ├── collect-pi-config.sh          # read-only collection of the Pi's configuration
+│   └── deploy.sh                     # /opt/apps/deploy.sh: forced command of the deploy key
 └── tailscale/                        # tailnet policy + local nftables lock-down
 ```
 

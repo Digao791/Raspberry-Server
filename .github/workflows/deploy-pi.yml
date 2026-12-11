@@ -1,4 +1,5 @@
-# Reusable workflow: build arm64 images, push them to GHCR and deploy to the Raspberry Pi via Tailscale + SSH.
+# Reusable workflow: build arm64 images, push them to GHCR and make the Raspberry Pi pull them via Tailscale + SSH.
+# The Pi only pulls images; containers are started by the Home-System application (see scripts/deploy.sh).
 # Documentation: README.md and section 12 of docs/HomeLab-Raspberry-Pi-Documentation.docx
 name: Deploy to Raspberry Pi (reusable)
 
@@ -30,7 +31,7 @@ on:
         type: string
         default: tag:ci
       deploy:
-        description: "false = build and push only"
+        description: "false = build and push only (the Pi does not pull)"
         required: false
         type: boolean
         default: true
@@ -143,7 +144,7 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: ${{ inputs.tailscale-tags }}
 
-      - name: Deploy on Pi
+      - name: Pull images on Pi
         env:
           PI_SSH_KEY: ${{ secrets.PI_SSH_KEY }}
           PI_USER: ${{ secrets.PI_USER }}

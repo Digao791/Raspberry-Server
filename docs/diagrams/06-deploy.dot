@@ -9,8 +9,10 @@ ghcr [label="GHCR\nghcr.io/digao791/<image>\n:<sha> and :latest" fillcolor="#E6F
 subgraph cluster_pi { label="Raspberry Pi"; fontname="Inter Bold"; style=rounded; color="#1F3A5F";
  sshd [label="sshd\nkey with command=\"/opt/apps/deploy.sh\"\nno-pty, no-port-forwarding" fillcolor="#FFF4E5" color="#E07A1F"];
  script [label="/opt/apps/deploy.sh\n$SSH_ORIGINAL_COMMAND = target"];
- compose [label="docker compose\npull + up -d"]; }
+ compose [label="docker compose pull\n(up -d only for homelab)"];
+ hs [label="Home-System app\nstarts other projects' containers" fillcolor="#E6F4F1" color="#2A9D8F"]; }
 dev -> build -> ghcr [label="push"]; build -> deploy [label="needs"];
 deploy -> sshd [label="Tailscale\n(WireGuard)" color="#E07A1F" fontcolor="#E07A1F"];
 sshd -> script -> compose; ghcr -> compose [label="pull images" style=dashed];
+compose -> hs [label="images ready" style=dashed];
 }

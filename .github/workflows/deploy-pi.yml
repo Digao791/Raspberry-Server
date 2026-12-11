@@ -1,0 +1,173 @@
+# Reusable workflow: build arm64 images, push them to GHCR and deploy to the Raspberry Pi via Tailscale + SSH.
+# Documentation: README.md and section 12 of docs/HomeLab-Raspberry-Pi-Documentation.docx
+name: Deploy to Raspberry Pi (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      deploy-target:
+        description: "Project name sent to /opt/apps/deploy.sh (e.g. homelab, <project>)"
+        required: true
+        type: string
+      images:
+        description: 'JSON list: [{"name": "...", "dockerfile": "...", "context": "."}]. Empty = deploy only'
+        required: false
+        type: string
+        default: "[]"
+      platforms:
+        description: "Build platforms"
+        required: false
+        type: string
+        default: linux/arm64
+      registry-owner:
+        description: "GHCR namespace (default: repository owner, lowercase)"
+        required: false
+        type: string
+        default: ""
+      tailscale-tags:
+        description: "Tags of the ephemeral Tailscale node"
+        required: false
+        type: string
+        default: tag:ci
+      deploy:
+        description: "false = build and push only"
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      TS_OAUTH_CLIENT_ID:
+        required: false
+      TS_OAUTH_SECRET:
+        required: false
+      PI_SSH_KEY:
+        required: false
+      PI_USER:
+        required: false
+      PI_HOST:
+        required: false
+      PI_KNOWN_HOSTS:
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-pi-${{ inputs.deploy-target }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      has-images: ${{ steps.vars.outputs.has-images }}
+      images: ${{ steps.vars.outputs.images }}
+      owner: ${{ steps.vars.outputs.owner }}
+    steps:
+      - id: vars
+        env:
+          IMAGES: ${{ inputs.images }}
+          OWNER_INPUT: ${{ inputs.registry-owner }}
+        run: |
+          images="$(jq -c '.' <<<"$IMAGES")"
+          count="$(jq 'length' <<<"$images")"
+          owner="${OWNER_INPUT:-$GITHUB_REPOSITORY_OWNER}"
+          {
+            echo "images=$images"
+            echo "has-images=$([ "$count" -gt 0 ] && echo true || echo false)"
+            echo "owner=${owner,,}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.has-images == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.images) }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Setup QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context || '.' }}
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ inputs.platforms }}
+          push: true
+          tags: |
+            ghcr.io/${{ needs.prepare.outputs.owner }}/${{ matrix.name }}:${{ github.sha }}
+            ghcr.io/${{ needs.prepare.outputs.owner }}/${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    needs: [prepare, build]
+    if: >-
+      always() && inputs.deploy &&
+      needs.prepare.result == 'success' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          PI_SSH_KEY: ${{ secrets.PI_SSH_KEY }}
+          PI_USER: ${{ secrets.PI_USER }}
+          PI_HOST: ${{ secrets.PI_HOST }}
+        run: |
+          missing=0
+          for v in TS_OAUTH_CLIENT_ID TS_OAUTH_SECRET PI_SSH_KEY PI_USER PI_HOST; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v is not configured"; missing=1; fi
+          done
+          exit "$missing"
+
+      - name: Connect Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: ${{ inputs.tailscale-tags }}
+
+      - name: Deploy on Pi
+        env:
+          PI_SSH_KEY: ${{ secrets.PI_SSH_KEY }}
+          PI_USER: ${{ secrets.PI_USER }}
+          PI_HOST: ${{ secrets.PI_HOST }}
+          PI_KNOWN_HOSTS: ${{ secrets.PI_KNOWN_HOSTS }}
+          DEPLOY_TARGET: ${{ inputs.deploy-target }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          umask 077
+          printf '%s\n' "$PI_SSH_KEY" > ~/.ssh/pi_deploy
+          if [ -n "${PI_KNOWN_HOSTS:-}" ]; then
+            printf '%s\n' "$PI_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            hostcheck=yes
+          else
+            echo "::warning::PI_KNOWN_HOSTS not configured; accepting the host key on first connection."
+            hostcheck=accept-new
+          fi
+          ssh -i ~/.ssh/pi_deploy \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking="$hostcheck" \
+            -o ConnectTimeout=20 \
+            "$PI_USER@$PI_HOST" "$DEPLOY_TARGET"
+
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/pi_deploy

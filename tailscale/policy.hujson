@@ -1,0 +1,32 @@
+// Tailnet policy (Tailscale admin console > Access controls > JSON editor).
+// The tailnet exists ONLY for deployments: the GitHub Actions runner (tag:ci)
+// reaches the Pi on TCP 22 only. No other access is allowed.
+// Replace <PI_TAILNET_IP> with the Pi's 100.x.y.z address (tailscale ip -4).
+{
+	"tagOwners": {
+		// tag given to the ephemeral GitHub Actions node
+		"tag:ci": ["autogroup:admin"],
+	},
+
+	"hosts": {
+		"homelab": "<PI_TAILNET_IP>",
+	},
+
+	"grants": [
+		// GitHub Actions -> Pi, SSH only (key restricted to deploy.sh)
+		{
+			"src": ["tag:ci"],
+			"dst": ["homelab"],
+			"ip":  ["tcp:22"],
+		},
+	],
+
+	// Tests: the editor refuses to save if any of them fails
+	"tests": [
+		{
+			"src":    "tag:ci",
+			"accept": ["homelab:22"],
+			"deny":   ["homelab:443", "homelab:80", "homelab:8080", "homelab:5174"],
+		},
+	],
+}

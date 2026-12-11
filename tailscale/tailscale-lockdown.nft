@@ -1,0 +1,31 @@
+#!/usr/sbin/nft -f
+# Local defence in depth: the tailnet is used ONLY for deployments.
+# On tailscale0 only SSH (TCP 22) is accepted; everything else is dropped,
+# including traffic forwarded to ports published by Docker.
+# The Tailscale ACL is the primary control; this table enforces the same
+# result on the Pi itself even if the ACL is changed by mistake.
+#
+# Separate table: a "drop" here is final, even if Tailscale's ts-input /
+# ts-forward chains or Docker's chains would accept the packet later.
+# No "flush ruleset", so UFW, Docker and Tailscale rules are left untouched.
+
+table inet homelab_tailnet
+delete table inet homelab_tailnet
+
+table inet homelab_tailnet {
+	chain input {
+		type filter hook input priority filter - 10; policy accept;
+		iifname != "tailscale0" accept
+		ct state established,related accept
+		ct state invalid drop
+		tcp dport 22 accept
+		counter drop
+	}
+
+	chain forward {
+		type filter hook forward priority filter - 10; policy accept;
+		iifname != "tailscale0" accept
+		ct state established,related accept
+		counter drop
+	}
+}

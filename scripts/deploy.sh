@@ -5,7 +5,7 @@
 # the word sent by the runner (the project name) in $SSH_ORIGINAL_COMMAND.
 #
 # Behaviour:
-#   - every project: pull the new images from GHCR, nothing else;
+#   - every project: pull only the new images from GHCR, nothing else;
 #   - projects listed in AUTOSTART (the Home-System itself): also recreate the
 #     containers whose image changed, so the manager stays up to date.
 # Containers of the other projects are started later by the Home-System
@@ -29,8 +29,12 @@ docker compose pull
 if [[ " ${AUTOSTART[*]} " == *" $PROJECT "* ]]; then
   docker compose up -d --no-build
   echo "$PROJECT: images pulled, containers updated"
+elif [[ -n "$(docker compose ps --status running -q)" ]]; then
+  docker compose up -d --no-build
+  echo "$PROJECT: images pulled, running containers updated"
 else
-  echo "$PROJECT: images pulled, containers not started (managed by the Home-System)"
+  docker compose up --no-start --no-build
+  echo "$PROJECT: images pulled, containers created (started by the Home-System)"
 fi
 
 # Remove the previous image versions left untagged by the pull (they are not

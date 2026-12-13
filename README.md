@@ -51,7 +51,7 @@ English, 42 pages.
 | **Runtime** | Docker CE + Compose, data-root on the USB drive, cgroup v2 memory limits |
 | **Access** | LAN only: SSH (22), HTTP→HTTPS redirect (80), HTTPS (443) · `https://homelab.local` and project names such as `https://finance.local` |
 | **Remote** | Tailscale, deployments only (`tag:ci` → TCP 22) |
-| **TLS** | Own root CA (valid until 01 Dec 2036) · server certificate for `homelab.local`, `homelab`, `finance.local`, valid until **11 Dec 2027** |
+| **TLS** | Own root CA (valid until 01 Dec 2036) · server certificate for `homelab.local`, `homelab` and one `<name>.local` per project, valid until **11 Dec 2027** |
 
 ### 🔐 Security controls
 
@@ -187,6 +187,10 @@ sudo bash ~/add-project.sh <project> Digao791/<Repo>             # apply
 | `--dry-run` | Show the changes without applying them |
 
 It asks for the CA key passphrase when the certificate must be reissued.
+
+> **Naming rule.** Repository name in lower case = image prefix = folder on the Pi = `deploy-target` = web `container_name` (`<name>-web`) = `<name>.local`. The Home-System fills the address from the image name, and `add-project.sh <name> Digao791/<Repo>` then needs neither `--host` nor `--upstream`.
+
+> **No Home-System labels on projects.** Only the Home-System containers carry `homesystem.protected=true`, which locks them in the dashboard. Personal projects carry no `homesystem.*` label, so they can be started and stopped from the Home-System.
 
 > Use `<name>.local`, not `<name>.homelab.local`. On the Windows PC, `finance.homelab.local` did not resolve while `finance.local` did. Microsoft does not document this limit, but it is widely reported, RFC 6762 recommends a flat `.local` namespace, and Linux `nss-mdns` rejects names with more than two labels by default.
 

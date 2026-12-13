@@ -153,6 +153,7 @@ module.exports = () => [
 
   H2('13.10 Automating it: scripts/add-project.sh'),
   P('`scripts/add-project.sh` does steps 2 to 5 on the Pi from the project name. Only step 1 (the deploy files in the project repository) stays manual.'),
+  note('Naming rule for new projects: repository name in lower case = image prefix (`ghcr.io/digao791/<name>-web`) = folder on the Pi = `deploy-target` = `container_name` of the web container (`<name>-web`) = local name `<name>.local`. The Home-System also fills in the address from the image name (`<name>-web:latest` gives `<name>.local`). Following the rule, `add-project.sh <name> Digao791/<Repo>` needs neither `--host` nor `--upstream`. The `finance.local` / `finance-web` example in this section predates the rule.', 'info'),
   ...code([
     '# From the Windows PC: copy the script to the Pi',
     'scp scripts/add-project.sh homelab@homelab.local:~/',

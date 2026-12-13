@@ -74,9 +74,10 @@ module.exports = () => [
   ], [22, 78]),
   ...code(['cd ~/homelab', 'docker compose config --quiet            # validate the merged configuration', 'docker compose up -d --no-build', 'docker compose ps', 'docker compose ls                        # CONFIG FILES: compose.yml,compose.prod.yml']),
   H2('11.2 Controlled access to Docker'),
-  P('The dashboard can list and restart containers, but the API never gets the Docker socket directly (that would be root access). Instead, `home-docker-proxy` mounts `/var/run/docker.sock` **read-only** on an `internal: true` network that has no route outside Docker, and HAProxy allows only a short list of requests; everything else returns HTTP 403:'),
+  P('The dashboard can list, start, stop and restart containers, but the API never gets the Docker socket directly (that would be root access). Instead, `home-docker-proxy` mounts `/var/run/docker.sock` **read-only** on an `internal: true` network that has no route outside Docker, and HAProxy allows only a short list of requests; everything else returns HTTP 403:'),
   ...code(['acl allowed_read path -i /_ping', 'acl allowed_read path -i /version', 'acl allowed_read path -i /info', 'acl allowed_read path -i /containers/json', 'acl allowed_read path -i /images/json', 'acl allowed_lifecycle path_reg ^/containers/[a-f0-9]{64}/(start|stop|restart)$', 'http-request allow if is_get allowed_read', 'http-request allow if is_post allowed_lifecycle', 'http-request deny deny_status 403'], 'infra/docker-proxy.cfg (excerpt)'),
-  P('A second guard in the API (`DockerContainerPolicy`) refuses lifecycle actions on containers labelled `homesystem.protected=true`, which includes all four Home-System containers, and on any container without `homesystem.managed=true`.'),
+  P('A second guard in the API (`DockerContainerPolicy`) refuses lifecycle actions only on containers labelled `homesystem.protected=true`. That label is exclusive to the four Home-System containers. Every other project carries no Home-System label at all, so any application deployed on the Pi can be started, stopped and restarted from the dashboard.'),
+  note('Do not add `homesystem.protected` (or any other `homesystem.*` label) to a personal project: it would lock that project in the dashboard. The older `homesystem.managed` label is no longer used.', 'warn'),
   H2('11.3 Data'),
   table(['Data', 'Location on the Pi'], [
     ['PostgreSQL database', 'Docker volume `homelab_postgres_data` on the USB drive (`/mnt/docker/docker/volumes/`)'],
